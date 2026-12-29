@@ -1,0 +1,28 @@
+{
+	"compileType": "miniprogram",
+	"appid": "wxa2175fdf38a7cf0c",
+	"projectname": "fangbianpao",
+	"libVersion": "3.4.10",
+	"setting": {
+		"es6": true,
+		"enhance": true,
+		"postcss": true,
+		"minified": true,
+		"urlCheck": false,
+		"ignoreUploadUnusedFiles": true,
+		"babelSetting": {
+			"ignore": [],
+			"disablePlugins": [],
+			"outputPath": ""
+		}
+	},
+	"condition": {},
+	"packOptions": {
+		"ignore": [],
+		"include": []
+	},
+	"editorSetting": {
+		"tabIndent": "tab",
+		"tabSize": 2
+	}
+}

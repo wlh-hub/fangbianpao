@@ -1,0 +1,5 @@
+<view class="stage" bindtap="ignite">
+  <canvas id="scene" type="2d" class="canvas"></canvas>
+  <view class="title">放鞭炮</view>
+  <view class="hint {{state}}">{{hint}}</view>
+</view>
