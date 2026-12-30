@@ -1,0 +1,14 @@
+# 微信开发者工具个人私有配置
+project.private.config.json
+
+# 依赖与构建产物
+node_modules/
+miniprogram_npm/
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/
+
+# 日志
+*.log
