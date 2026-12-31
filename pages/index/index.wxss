@@ -54,3 +54,31 @@
   font-size: 32rpx;
   font-weight: 600;
 }
+
+.toggles {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 20rpx);
+  left: 32rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.toggle {
+  width: 64rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  text-align: center;
+  border-radius: 50%;
+  font-family: "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 26rpx;
+  color: rgba(242, 228, 204, 0.35);
+  border: 1rpx solid rgba(242, 228, 204, 0.18);
+  background: rgba(20, 11, 13, 0.4);
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.toggle.on {
+  color: #FFD89A;
+  border-color: rgba(255, 179, 71, 0.55);
+  background: rgba(255, 179, 71, 0.14);
+}

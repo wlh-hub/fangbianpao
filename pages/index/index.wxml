@@ -2,4 +2,8 @@
   <canvas id="scene" type="2d" class="canvas"></canvas>
   <view class="title">放鞭炮</view>
   <view class="hint {{state}}">{{hint}}</view>
+  <view class="toggles">
+    <view class="toggle {{soundOn ? 'on' : ''}}" catchtap="toggleSound">音</view>
+    <view class="toggle {{vibrateOn ? 'on' : ''}}" catchtap="toggleVibrate">震</view>
+  </view>
 </view>

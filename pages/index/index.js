@@ -1,4 +1,5 @@
 const engine = require('../../utils/engine.js')
+const { createSettingsStore } = require('../../utils/settings.js')
 
 const STATE = {
   IDLE: 'idle',
@@ -15,23 +16,63 @@ const HINTS = {
 const FLASH_LIFE_SECONDS = 0.12
 const SHAKE_LIFE_SECONDS = 0.28
 const SHAKE_AMPLITUDE = 7
+const SHARE_TITLE = '来和我一起放鞭炮，年味拉满'
 
 Page({
   data: {
     state: STATE.IDLE,
-    hint: HINTS.idle
+    hint: HINTS.idle,
+    soundOn: true,
+    vibrateOn: true
+  },
+
+  onLoad() {
+    this.settingsStore = createSettingsStore({
+      get: (key) => wx.getStorageSync(key),
+      set: (key, value) => wx.setStorageSync(key, value)
+    })
+    this.settings = this.settingsStore.load()
+    this.setData({
+      soundOn: this.settings.sound,
+      vibrateOn: this.settings.vibrate
+    })
   },
 
   onReady() {
     this.initCanvas()
   },
 
-  onUnload() {
-    if (this.canvas) {
-      this.canvas.cancelAnimationFrame(this.rafId)
+  onShow() {
+    wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] })
+    if (!this.canvas) return
+    if (this.state !== STATE.IDLE) {
+      this.effect = null
+      this.crackles = []
+      this.state = STATE.IDLE
+      this.stateStart = Date.now()
+      this.syncHint()
     }
+    this.startLoop()
+  },
+
+  onHide() {
+    this.stopLoop()
+    if (this.fuseAudio) this.fuseAudio.stop()
+    if (this.explodeAudio) this.explodeAudio.stop()
+  },
+
+  onUnload() {
+    this.stopLoop()
     if (this.fuseAudio) this.fuseAudio.destroy()
     if (this.explodeAudio) this.explodeAudio.destroy()
+  },
+
+  onShareAppMessage() {
+    return { title: SHARE_TITLE, path: '/pages/index/index' }
+  },
+
+  onShareTimeline() {
+    return { title: SHARE_TITLE }
   },
 
   initCanvas() {
@@ -60,16 +101,68 @@ Page({
         this.crackles = []
         this.crackleTimer = 0
         this.colorCache = {}
+        this.running = false
         this.initAudio()
-        this.loop()
+        this.startLoop()
       })
   },
 
   initAudio() {
-    this.fuseAudio = wx.createInnerAudioContext()
-    this.fuseAudio.src = '/audio/fuse.wav'
-    this.explodeAudio = wx.createInnerAudioContext()
-    this.explodeAudio.src = '/audio/explode.wav'
+    if (wx.setInnerAudioOption) {
+      wx.setInnerAudioOption({ obeyMuteSwitch: false })
+    }
+    this.fuseAudio = this.createAudio('/audio/fuse.wav')
+    this.explodeAudio = this.createAudio('/audio/explode.wav')
+    this.primeAudio(this.fuseAudio)
+    this.primeAudio(this.explodeAudio)
+  },
+
+  createAudio(src) {
+    const audio = wx.createInnerAudioContext()
+    audio.src = src
+    audio.volume = 1
+    return audio
+  },
+
+  primeAudio(audio) {
+    let priming = true
+    const finish = () => {
+      if (!priming) return
+      priming = false
+      audio.offPlay(finish)
+      audio.stop()
+      audio.volume = 1
+    }
+    audio.onPlay(finish)
+    audio.volume = 0
+    audio.play()
+    audio.cancelPrime = () => {
+      if (!priming) return
+      priming = false
+      audio.offPlay(finish)
+      audio.volume = 1
+    }
+  },
+
+  playAudio(audio) {
+    if (audio.cancelPrime) audio.cancelPrime()
+    audio.volume = 1
+    audio.stop()
+    audio.play()
+  },
+
+  toggleSound() {
+    this.settings = this.settingsStore.save({ ...this.settings, sound: !this.settings.sound })
+    if (!this.settings.sound) {
+      if (this.fuseAudio) this.fuseAudio.stop()
+      if (this.explodeAudio) this.explodeAudio.stop()
+    }
+    this.setData({ soundOn: this.settings.sound })
+  },
+
+  toggleVibrate() {
+    this.settings = this.settingsStore.save({ ...this.settings, vibrate: !this.settings.vibrate })
+    this.setData({ vibrateOn: this.settings.vibrate })
   },
 
   ignite() {
@@ -78,8 +171,7 @@ Page({
     this.stateStart = Date.now()
     this.crackleTimer = 0
     this.crackles = []
-    this.fuseAudio.stop()
-    this.fuseAudio.play()
+    if (this.settings.sound) this.playAudio(this.fuseAudio)
     this.syncHint()
   },
 
@@ -88,9 +180,8 @@ Page({
     this.stateStart = Date.now()
     this.effect = engine.createExplosion()
     this.crackles = []
-    this.explodeAudio.stop()
-    this.explodeAudio.play()
-    wx.vibrateShort({ type: 'heavy' })
+    if (this.settings.sound) this.playAudio(this.explodeAudio)
+    if (this.settings.vibrate) wx.vibrateShort({ type: 'heavy' })
     this.syncHint()
   },
 
@@ -99,7 +190,23 @@ Page({
     this.setData({ state, hint: HINTS[state] })
   },
 
+  startLoop() {
+    if (this.running) return
+    this.running = true
+    this.lastTime = Date.now()
+    this.loop()
+  },
+
+  stopLoop() {
+    this.running = false
+    if (this.canvas && this.rafId) {
+      this.canvas.cancelAnimationFrame(this.rafId)
+    }
+    this.rafId = null
+  },
+
   loop() {
+    if (!this.running) return
     const now = Date.now()
     const dt = Math.min(0.05, (now - this.lastTime) / 1000)
     this.lastTime = now
