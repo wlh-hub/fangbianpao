@@ -41,7 +41,7 @@
   letter-spacing: 6rpx;
   text-indent: 6rpx;
   color: rgba(242, 228, 204, 0.6);
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, font-size 0.2s ease;
   pointer-events: none;
 }
 
